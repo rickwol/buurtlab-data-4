@@ -1,0 +1,59 @@
+name: Buurtpakketten bouwen
+on:
+  workflow_dispatch:
+    inputs:
+      gemeente:
+        description: Gemeentecodes met komma's ertussen; leeg = alles uit buurten.json
+        default: ''
+      alleen:
+        description: Alleen deze buurtcodes (proef), komma's ertussen
+        default: ''
+      app_ref:
+        description: Branch van rickwol/buurtlab waarmee gebouwd wordt
+        default: main
+        required: true
+permissions:
+  contents: write
+concurrency: { group: pakketten, cancel-in-progress: false }
+jobs:
+  bouw:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 5 # samen met de andere datarepo's; de openbare bronnen niet zwaarder belasten
+      matrix: { shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { repository: rickwol/buurtlab, path: app, ref: '${{ inputs.app_ref }}' }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install playwright && python -m playwright install --with-deps chromium
+      - name: Pakketten bouwen
+        env: { GM: '${{ inputs.gemeente }}', ALLEEN: '${{ inputs.alleen }}' }
+        run: python tools/bouw_pakketten.py --lijst buurten.json --gemeente "$GM" --alleen "$ALLEEN" --app app --uit nieuw --bestaand pakketten --shard ${{ matrix.shard }} --shards 20 --max-minuten 320
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() }}
+        with: { name: 'pakketten-${{ matrix.shard }}', path: nieuw/, if-no-files-found: ignore, retention-days: 7 }
+  bewaar:
+    needs: bouw
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: nieuw, pattern: 'pakketten-*', merge-multiple: true }
+      - name: Samenvoegen en vastleggen
+        run: |
+          mkdir -p pakketten logs
+          if [ -d nieuw ]; then
+            find nieuw -name '_log_*.json' -exec mv {} logs/ \;
+            find nieuw -name 'BU*.json.gz' -exec mv {} pakketten/ \;
+          fi
+          python tools/maak_index.py pakketten
+          git config user.name "buurtlab-bot"
+          git config user.email "buurtlab-bot@users.noreply.github.com"
+          git add pakketten logs
+          git commit -m "Buurtpakketten: $(date +%F)" || echo "niets nieuw"
+          for i in 1 2 3 4 5; do git pull --rebase origin ${{ github.ref_name }} && git push && break; sleep 10; done
