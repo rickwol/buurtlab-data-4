@@ -4,6 +4,6 @@ Datadeel 4 van [Energie Buurtlab](https://github.com/rickwol/buurtlab), naast [b
 
 `buurten.json` bepaalt welke gemeenten en buurten hier horen. Bouwen: Actions, *Buurtpakketten bouwen*, *Run workflow*. Al gebouwde buurten worden overgeslagen, dus opnieuw draaien vult aan.
 
-Bronnen: BAG, BGT, CBS-buurten en bestemmingsplannen (Kadaster/CBS via PDOK), 3DBAG (TU Delft, CC BY 4.0), energielabels (EP-Online, RVO, via RIVM). De pakketten zijn een bewerking; vermeld de bronnen bij hergebruik.
+Bronnen: BAG, BGT, CBS-buurten en bestemmingsplannen (Kadaster/CBS via PDOK), 3DBAG (TU Delft, CC BY 4.0), energielabels (EP-Online, RVO, via RIVM), kabelroutes (Liander, liggingsgegevens elektriciteitsnetten, CC BY 4.0). De pakketten en routes zijn een bewerking; vermeld de bronnen bij hergebruik.
 
 Hogeschool van Amsterdam, Centre of Expertise City Net Zero.
